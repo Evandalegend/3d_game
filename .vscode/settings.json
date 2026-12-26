@@ -1,0 +1,31 @@
+{
+    "[python]": {
+        "editor.showUnused": false,
+        "editor.semanticHighlighting.enabled": true,
+        "editor.inlayHints.enabled": "off"
+    },
+    "basedpyright.analysis.inlayHints.variableTypes": false,
+    "basedpyright.analysis.diagnosticSeverityOverrides": {
+        "reportUnusedImport": "none",
+        "reportUnusedCallResult": "none",
+        "reportUnknownParameterType": "none",
+        "reportMissingParameterType": "none",
+        "reportUnknownArgumentType": "none",
+        "reportUnknownVariableType": "none",
+        "reportUnknownMemberType": "none",
+        "reportUnknownLambdaType": "none",
+        "reportAttributeAccessIssue": "none"
+    },
+    "editor.semanticTokenColorCustomizations": {
+        "rules": {
+            "class:python": "#94E2D5",
+            "namespace:python": "#CBA6F7",
+            "function:python": "#89B4FA",
+            "method:python": "#89B4FA",
+            "parameter:python": "#FAB387",
+            "property:python": "#F5C2E7",
+            "variable:python": "#F38BA8",
+            "variable.readonly:python": "#F9E2AF"
+        }
+    }
+}
