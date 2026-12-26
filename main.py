@@ -4,10 +4,7 @@ from scripts.Camera import Camera
 import moderngl
 import glm
 from scripts.const import WIN_SIZE
-from scripts.plane import Plane
-from scripts.sphere import Sphere
-from scripts.capsule import Capsule
-from scripts.cube import Cube
+from scripts.shapes import Capsule, Cube, Plane, Sphere
 import pygame
 import pybullet as p
 

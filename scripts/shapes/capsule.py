@@ -2,8 +2,8 @@ from math import pi
 
 import pybullet as p
 
-from scripts.physics_mesh import PhysicsMesh
-from scripts.sphere import round_vertices
+from scripts.shapes.physics_mesh import PhysicsMesh
+from scripts.shapes.sphere import round_vertices
 
 
 class Capsule(PhysicsMesh):

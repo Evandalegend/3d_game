@@ -3,7 +3,7 @@ from array import array
 import glm
 import pybullet as p
 
-from scripts.physics_mesh import PhysicsMesh
+from scripts.shapes.physics_mesh import PhysicsMesh
 
 
 def _vertices():

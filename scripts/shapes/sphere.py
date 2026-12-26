@@ -3,7 +3,7 @@ from math import cos, pi, sin, tau
 
 import pybullet as p
 
-from scripts.physics_mesh import PhysicsMesh
+from scripts.shapes.physics_mesh import PhysicsMesh
 
 
 def round_vertices(radius, height=0):

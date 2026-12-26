@@ -2,7 +2,7 @@ from array import array
 
 import pybullet as p
 
-from scripts.physics_mesh import PhysicsMesh
+from scripts.shapes.physics_mesh import PhysicsMesh
 
 
 class Plane(PhysicsMesh):
