@@ -1,10 +1,11 @@
 import math
-from scripts.shadow_map import ShadowMap
+from scripts.shadow_map import PointShadowMap, ShadowMap
 from scripts.Camera import Camera
 import moderngl
 import glm
-from scripts.const import WIN_SIZE
+from scripts.const import PIXEL_SCALE, WIN_SIZE
 from scripts.lights import PointLight, PointLights
+from scripts.pixel_screen import PixelScreen
 from scripts.player import Player
 from scripts.shapes import Capsule, Cube, Plane, Sphere
 import pygame
@@ -18,6 +19,7 @@ class main:
         self.ctx.enable(moderngl.DEPTH_TEST)
         self.ctx.enable(moderngl.CULL_FACE)
 
+        self.pixels = PixelScreen(self.ctx, WIN_SIZE, PIXEL_SCALE)
         self.camera = Camera()
         self.capture_mouse(True)
 
@@ -37,6 +39,7 @@ class main:
         self.bodies = (self.plane, self.cube, self.sphere, self.capsule)
         self.player = Player(feet=(0, -1.5, 0), client_id=self.client)
         self.shadows = ShadowMap(self.ctx, self.bodies)
+        self.point_shadows = PointShadowMap(self.ctx, self.bodies)
         self.lights = PointLights(self.ctx, self.plane.shader, [
             PointLight((-3, 0, -3.5), color=(1.0, 0.45, 0.15), radius=6, intensity=1.5),
             PointLight((3, 0, -3.5), color=(0.2, 0.45, 1.0), radius=6, intensity=1.5),
@@ -90,15 +93,18 @@ class main:
         light = glm.normalize(glm.mat3(rotation) * glm.vec3(0.4, 1, 0.6))
         focus = glm.vec3(self.camera.pos.x, 0, self.camera.pos.z)
         self.shadows.render(light, self.plane.shader, focus)
+        self.lights.upload()
+        self.point_shadows.render(self.lights.lights, self.plane.shader)
         self.plane.shader['ambient'] = 0.08 if self.night else 0.4
         self.plane.shader['sun_strength'] = 0.0 if self.night else 0.8
-        self.lights.upload()
         sky = 0.02 if self.night else 0.25
+        self.pixels.use()
         self.ctx.clear(sky, sky, sky, 1.0)
         camera_matrix = self.camera.get_matrix
         for body in self.bodies:
             body.render(light, camera_matrix)
         self.lights.render(camera_matrix)
+        self.pixels.show()
         pygame.display.flip()
 
 

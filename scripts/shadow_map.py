@@ -4,22 +4,30 @@ import moderngl
 from scripts.moderngl_utils import create_shader
 
 
+def make_casters(ctx, shader, bodies):
+    # Skip UVs and normals in the shared physics mesh buffers.
+    return [(body, ctx.vertex_array(shader, [(body.buffer, '20x 3f', 'vert_pos')]))
+            for body in bodies]
+
+
+def make_depth_target(ctx, size):
+    depth = ctx.depth_texture(size)
+    depth.compare_func = ''
+    depth.filter = (moderngl.NEAREST, moderngl.NEAREST)
+    depth.repeat_x = depth.repeat_y = False
+    return depth, ctx.framebuffer(depth_attachment=depth)
+
+
 class ShadowMap:
+    """Shadows from the sun."""
+
     def __init__(self, ctx, bodies, resolution=4096, extent=10):
         self.ctx = ctx
         self.extent = extent
         self.texel = 2 * extent / resolution
         self.shader = create_shader(ctx, 'shadow')
-        self.depth = ctx.depth_texture((resolution, resolution))
-        self.depth.compare_func = ''
-        self.depth.filter = (moderngl.NEAREST, moderngl.NEAREST)
-        self.depth.repeat_x = self.depth.repeat_y = False
-        self.framebuffer = ctx.framebuffer(depth_attachment=self.depth)
-        # Skip UVs and normals in the shared physics mesh buffers.
-        self.casters = [
-            (body, ctx.vertex_array(self.shader, [(body.buffer, '20x 3f', 'vert_pos')]))
-            for body in bodies
-        ]
+        self.depth, self.framebuffer = make_depth_target(ctx, (resolution, resolution))
+        self.casters = make_casters(ctx, self.shader, bodies)
 
     def render(self, light, scene_shader, focus):
         # Follow the focus point in whole texels so shadow edges don't shimmer.
@@ -42,3 +50,61 @@ class ShadowMap:
         self.depth.use(1)
         scene_shader['shadow_map'] = 1
         scene_shader['light_matrix'].write(matrix.to_bytes())
+
+
+class PointShadowMap:
+    """Shadows from point lights.
+
+    One depth texture holds a row per light and a column per direction.
+    point_visibility() in shaders/default.frag relies on this layout, on the
+    order of FACES and on the near plane being 1% of the light's radius.
+    """
+
+    # (forward, up) for +X, -X, +Y, -Y, +Z, -Z
+    FACES = (
+        ((1, 0, 0), (0, 1, 0)), ((-1, 0, 0), (0, 1, 0)),
+        ((0, 1, 0), (0, 0, 1)), ((0, -1, 0), (0, 0, 1)),
+        ((0, 0, 1), (0, 1, 0)), ((0, 0, -1), (0, 1, 0)),
+    )
+
+    def __init__(self, ctx, bodies):
+        self.ctx = ctx
+        self.shader = create_shader(ctx, 'shadow')
+        self.casters = make_casters(ctx, self.shader, bodies)
+        self.rows = 0
+        self.depth = self.framebuffer = None
+
+    def _resize(self, rows):
+        if self.depth:
+            self.framebuffer.release()
+            self.depth.release()
+        self.rows = rows
+        # Use smaller tiles for many lights to limit graphics memory.
+        self.tile = 1024 if rows <= 4 else 512
+        self.depth, self.framebuffer = make_depth_target(self.ctx, (6 * self.tile, rows * self.tile))
+
+    def render(self, lights, scene_shader):
+        scene_shader['point_shadows'] = 2
+        if not lights:
+            return
+        if len(lights) > self.rows:
+            self._resize(len(lights))
+
+        self.framebuffer.viewport = (0, 0, *self.framebuffer.size)
+        self.framebuffer.use()
+        self.framebuffer.clear(depth=1.0)
+        casters = [(body.transform.to_bytes(), vao) for body, vao in self.casters]
+        for row, light in enumerate(lights):
+            position = glm.vec3(*light.position)
+            projection = glm.perspective(glm.radians(90), 1, light.radius * 0.01, light.radius)
+            for column, (forward, up) in enumerate(self.FACES):
+                view = glm.lookAt(position, position + glm.vec3(forward), glm.vec3(up))
+                self.framebuffer.viewport = (column * self.tile, row * self.tile, self.tile, self.tile)
+                self.shader['light_matrix'].write((projection * view).to_bytes())
+                for transform, vao in casters:
+                    self.shader['transform'].write(transform)
+                    vao.render()
+
+        self.ctx.screen.use()
+        self.depth.use(2)
+        scene_shader['point_shadow_tile'] = float(self.tile)
