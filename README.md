@@ -1,7 +1,7 @@
 # 3d_game
 
 A small 3D physics scene in Python: a cube, sphere and capsule drop onto a
-floor, with real-time shadows and a free-flying camera. Rendering uses ModernGL
+ground you can walk around on, with real-time shadows. Rendering uses ModernGL
 and physics uses PyBullet.
 
 ## Setup
@@ -25,8 +25,6 @@ needs a C++ compiler and can take several minutes.
 
 ## Run
 
-Run from the project folder, because shaders and textures load from there:
-
 ```sh
 python main.py
 ```
@@ -35,12 +33,23 @@ python main.py
 
 | Input | Action |
 |---|---|
-| W / S | Move forward / back |
-| A / D | Move left / right |
-| E / Q | Move up / down |
+| W / S | Walk forward / back |
+| A / D | Walk left / right |
+| Space | Jump |
 | Mouse | Look around |
 | Esc | Release the mouse |
 | Click | Capture the mouse again |
-| Space | Start / stop rotating the sun |
+| R | Start / stop rotating the sun |
+| N | Switch between day and night |
 
-`model_viewer.py` is a separate demo that displays the models in `models/`.
+## Layout
+
+- `main.py`: the game
+- `scripts/`: camera, player, lights, shadows and shapes
+- `shaders/`: the game's shaders
+- `textures/`: the game's images
+- `models/`: 3D models with their textures
+
+`model_viewer.py` is a separate example that displays the models in `models/`.
+Run it from the project folder. It uses its own `cat.png`, `model.vert` and
+`model.frag` there.

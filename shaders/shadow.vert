@@ -1,6 +1,8 @@
 #version 330 core
+
 uniform mat4 light_matrix;
 uniform mat4 transform;
+
 in vec3 vert_pos;
 
 void main() {

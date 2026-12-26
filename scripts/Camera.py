@@ -12,20 +12,18 @@ class Camera():
         self.pitch = 0.0
         # Stop short of straight up/down, where forward lines up with up.
         self.max_pitch = math.radians(89)
-        self.speed = 4.0
         self.sensitivity = 0.002
         self.fovy = math.pi / 2
         self.aspect = dimensions[0] / dimensions[1]
         self.near = 0.01
-        self.far = 20.0
+        self.far = 100.0
 
         self.keys = {
             'forward' : pygame.K_w,
             'backward' : pygame.K_s,
             'left' : pygame.K_a,
             'right' : pygame.K_d,
-            'up' : pygame.K_e,
-            'down' : pygame.K_q,
+            'jump' : pygame.K_SPACE,
         }
 
     @property
@@ -41,16 +39,18 @@ class Camera():
         self.yaw = (self.yaw - dx * self.sensitivity) % math.tau
         self.pitch = glm.clamp(self.pitch - dy * self.sensitivity,-self.max_pitch,self.max_pitch)
 
-    def update(self,dt):
-        """Move according to the keys currently held."""
+    def walk_direction(self):
+        """Level direction for the movement keys held, ignoring pitch."""
         held = pygame.key.get_pressed()
-        forward = self.forward
-        right = glm.normalize(glm.cross(forward,self.up))
+        forward = glm.vec3(-math.sin(self.yaw),0,-math.cos(self.yaw))
+        right = glm.cross(forward,self.up)
         move = (forward * (held[self.keys['forward']] - held[self.keys['backward']])
-                + right * (held[self.keys['right']] - held[self.keys['left']])
-                + self.up * (held[self.keys['up']] - held[self.keys['down']]))
-        if glm.length(move) > 1e-6:
-            self.pos += glm.normalize(move) * self.speed * dt
+                + right * (held[self.keys['right']] - held[self.keys['left']]))
+        return glm.normalize(move) if glm.length(move) > 1e-6 else move
+
+    @property
+    def jumping(self):
+        return pygame.key.get_pressed()[self.keys['jump']]
 
     @property
     def get_matrix(self):

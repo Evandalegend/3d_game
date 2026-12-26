@@ -4,6 +4,8 @@ from scripts.Camera import Camera
 import moderngl
 import glm
 from scripts.const import WIN_SIZE
+from scripts.lights import PointLight, PointLights
+from scripts.player import Player
 from scripts.shapes import Capsule, Cube, Plane, Sphere
 import pygame
 import pybullet as p
@@ -26,14 +28,21 @@ class main:
         self.step = 1 / 240
         p.setTimeStep(self.step, physicsClientId=self.client)
 
-        self.plane = Plane(self.ctx, position=(0, -1.5, -5), size=6, client_id=self.client)
+        self.plane = Plane(self.ctx, position=(0, -1.5, -5), size=40, tile=6, client_id=self.client)
         shared = dict(shader=self.plane.shader, tex=self.plane.tex, client_id=self.client)
         self.cube = Cube(self.ctx, position=(-1.6, 2, -5),
                          orientation=p.getQuaternionFromEuler((0, 0.5, 0)), **shared)
         self.sphere = Sphere(self.ctx, position=(0, 2, -5), radius=0.55, **shared)
         self.capsule = Capsule(self.ctx, position=(1.6, 2, -5), radius=0.4, height=1, **shared)
         self.bodies = (self.plane, self.cube, self.sphere, self.capsule)
+        self.player = Player(feet=(0, -1.5, 0), client_id=self.client)
         self.shadows = ShadowMap(self.ctx, self.bodies)
+        self.lights = PointLights(self.ctx, self.plane.shader, [
+            PointLight((-3, 0, -3.5), color=(1.0, 0.45, 0.15), radius=6, intensity=1.5),
+            PointLight((3, 0, -3.5), color=(0.2, 0.45, 1.0), radius=6, intensity=1.5),
+            PointLight((0, 0.5, -8), color=(0.3, 1.0, 0.4), radius=6, intensity=1.5),
+        ])
+        self.night = False
         self.sun_angle = 0.0
         self.rotate_sun = False
 
@@ -51,8 +60,10 @@ class main:
                 if self.rotate_sun:
                     self.sun_angle += dt * math.tau / 20
                 for event in pygame.event.get():
-                    if event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE:
+                    if event.type == pygame.KEYDOWN and event.key == pygame.K_r:
                         self.rotate_sun = not self.rotate_sun
+                    if event.type == pygame.KEYDOWN and event.key == pygame.K_n:
+                        self.night = not self.night
                     if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
                         self.capture_mouse(False)
                     if event.type == pygame.MOUSEBUTTONDOWN:
@@ -61,11 +72,14 @@ class main:
                         self.camera.look(*event.rel)
                     if event.type == pygame.QUIT:
                         return
-                self.camera.update(dt)
 
+                direction = self.camera.walk_direction()
+                jump = self.camera.jumping
                 while elapsed >= self.step:
+                    self.player.update(direction, jump)
                     p.stepSimulation(physicsClientId=self.client)
                     elapsed -= self.step
+                self.camera.pos = self.player.eye(elapsed)
                 self.render()
         finally:
             p.disconnect(self.client)
@@ -74,11 +88,17 @@ class main:
     def render(self):
         rotation = glm.rotate(self.sun_angle, glm.vec3(0, 1, 0))
         light = glm.normalize(glm.mat3(rotation) * glm.vec3(0.4, 1, 0.6))
-        self.shadows.render(light, self.plane.shader)
-        self.ctx.clear(.25, .25, .25, 1.0)
+        focus = glm.vec3(self.camera.pos.x, 0, self.camera.pos.z)
+        self.shadows.render(light, self.plane.shader, focus)
+        self.plane.shader['ambient'] = 0.08 if self.night else 0.4
+        self.plane.shader['sun_strength'] = 0.0 if self.night else 0.8
+        self.lights.upload()
+        sky = 0.02 if self.night else 0.25
+        self.ctx.clear(sky, sky, sky, 1.0)
         camera_matrix = self.camera.get_matrix
         for body in self.bodies:
             body.render(light, camera_matrix)
+        self.lights.render(camera_matrix)
         pygame.display.flip()
 
 

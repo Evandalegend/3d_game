@@ -2,16 +2,14 @@ import moderngl
 import pygame
 import pywavefront
 from array import array
+from scripts.const import SHADER_DIR
 
-def create_shader(ctx,vert_path,frag_path):
-    f = open(vert_path,'r')
-    vert_raw = f.read()
-    f.close()
-    f = open(frag_path,'r')
-    frag_raw = f.read()
-    f.close()
-
-    return ctx.program(vert_raw,frag_raw)
+def create_shader(ctx,name):
+    """Build shaders/<name>.vert and shaders/<name>.frag into a program."""
+    return ctx.program(
+        (SHADER_DIR / f'{name}.vert').read_text(),
+        (SHADER_DIR / f'{name}.frag').read_text(),
+    )
 
 def pg2tx(ctx,surf):
     channels = 4

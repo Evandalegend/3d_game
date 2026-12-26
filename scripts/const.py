@@ -1,2 +1,8 @@
+from pathlib import Path
+
 WIN_SIZE = (480*3,270*3)
 DISPLAY_SIZE = (480*3,270*3)
+
+ROOT = Path(__file__).resolve().parent.parent
+SHADER_DIR = ROOT / 'shaders'
+TEXTURE_DIR = ROOT / 'textures'

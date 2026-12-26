@@ -2,6 +2,7 @@ import glm
 import pybullet as p
 import pygame
 
+from scripts.const import TEXTURE_DIR
 from scripts.moderngl_utils import OBJModel, create_shader, pg2tx
 
 
@@ -15,9 +16,9 @@ class PhysicsMesh:
         self.client_id = client_id
         self.scale = glm.scale(glm.vec3(scale))
         if shader is None:
-            shader = create_shader(ctx, 'default.vert', 'default.frag')
+            shader = create_shader(ctx, 'default')
         if tex is None:
-            tex = pg2tx(ctx, pygame.image.load('cat.png').convert())
+            tex = pg2tx(ctx, pygame.image.load(TEXTURE_DIR / 'cat.png').convert())
 
         self.shader = shader
         self.tex = tex
