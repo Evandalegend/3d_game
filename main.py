@@ -4,6 +4,7 @@ from scripts.Camera import Camera
 import moderngl
 import glm
 from scripts.const import PIXEL_SCALE, WIN_SIZE
+from scripts.level import make_boxes
 from scripts.lights import PointLight, PointLights
 from scripts.pixel_screen import PixelScreen
 from scripts.player import Player
@@ -36,7 +37,8 @@ class main:
                          orientation=p.getQuaternionFromEuler((0, 0.5, 0)), **shared)
         self.sphere = Sphere(self.ctx, position=(0, 2, -5), radius=0.55, **shared)
         self.capsule = Capsule(self.ctx, position=(1.6, 2, -5), radius=0.4, height=1, **shared)
-        self.bodies = (self.plane, self.cube, self.sphere, self.capsule)
+        self.boxes = make_boxes(self.ctx, ground=-1.5, **shared)
+        self.bodies = (self.plane, self.cube, self.sphere, self.capsule, *self.boxes)
         self.player = Player(feet=(0, -1.5, 0), client_id=self.client)
         self.shadows = ShadowMap(self.ctx, self.bodies)
         self.point_shadows = PointShadowMap(self.ctx, self.bodies)
@@ -54,6 +56,16 @@ class main:
         pygame.event.set_grab(captured)
         pygame.mouse.set_visible(not captured)
 
+    def launch_sphere(self, distance=5, speed=15):
+        """Fire the sphere at the player from in front, to knock them over."""
+        forward = self.camera.forward
+        forward = glm.normalize(glm.vec3(forward.x, 0, forward.z))
+        # Aim high, as the sphere drops on the way and should hit the upper body.
+        start = self.player.position + forward * distance + glm.vec3(0, 0.8, 0)
+        body = self.sphere.body_id
+        p.resetBasePositionAndOrientation(body, tuple(start), (0, 0, 0, 1), physicsClientId=self.client)
+        p.resetBaseVelocity(body, tuple(-forward * speed), (0, 0, 0), physicsClientId=self.client)
+
     def update(self):
         elapsed = 0.0
         try:
@@ -65,6 +77,11 @@ class main:
                 for event in pygame.event.get():
                     if event.type == pygame.KEYDOWN and event.key == pygame.K_r:
                         self.rotate_sun = not self.rotate_sun
+                    if event.type == pygame.KEYDOWN and event.key == pygame.K_t:
+                        self.launch_sphere()
+                    if event.type == pygame.KEYDOWN and event.key == pygame.K_g:
+                        forward = self.camera.forward
+                        self.player.shove(glm.vec3(forward.x, 0, forward.z), self.step)
                     if event.type == pygame.KEYDOWN and event.key == pygame.K_n:
                         self.night = not self.night
                     if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
@@ -79,10 +96,11 @@ class main:
                 direction = self.camera.walk_direction()
                 jump = self.camera.jumping
                 while elapsed >= self.step:
-                    self.player.update(direction, jump)
+                    self.player.update(direction, jump, self.step)
                     p.stepSimulation(physicsClientId=self.client)
                     elapsed -= self.step
                 self.camera.pos = self.player.eye(elapsed)
+                self.camera.tilt = self.player.orientation
                 self.render()
         finally:
             p.disconnect(self.client)

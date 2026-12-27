@@ -1,7 +1,7 @@
 # 3d_game
 
 A small 3D physics scene in Python: a cube, sphere and capsule drop onto a
-ground you can walk around on, with real-time shadows. Rendering uses ModernGL
+ground with boxes to climb and push around, with real-time shadows. Rendering uses ModernGL
 and physics uses PyBullet.
 
 ## Setup
@@ -40,12 +40,14 @@ python main.py
 | Esc | Release the mouse |
 | Click | Capture the mouse again |
 | R | Start / stop rotating the sun |
+| T | Fire the sphere at yourself |
+| G | Fall over |
 | N | Switch between day and night |
 
 ## Layout
 
 - `main.py`: the game
-- `scripts/`: camera, player, lights, shadows and shapes
+- `scripts/`: camera, player, level, lights, shadows and shapes
 - `shaders/`: the game's shaders
 - `textures/`: the game's images
 - `models/`: 3D models with their textures

@@ -8,6 +8,7 @@ class Camera():
     def __init__(self,dimensions=WIN_SIZE):
         self.pos = glm.vec3(0,0,0)
         self.up = glm.vec3(0,1,0)
+        self.tilt = glm.quat(1,0,0,0) # leans the whole view, for falling over
         self.yaw = 0.0
         self.pitch = 0.0
         # Stop short of straight up/down, where forward lines up with up.
@@ -54,4 +55,4 @@ class Camera():
 
     @property
     def get_matrix(self):
-        return glm.perspective(self.fovy,self.aspect,self.near,self.far) * glm.lookAt(self.pos,self.pos + self.forward,self.up)
+        return glm.perspective(self.fovy,self.aspect,self.near,self.far) * glm.lookAt(self.pos,self.pos + self.tilt * self.forward,self.tilt * self.up)
