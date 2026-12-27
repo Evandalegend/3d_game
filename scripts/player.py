@@ -28,6 +28,9 @@ class Player:
         self.fall_angle = math.radians(40)
         self.min_down_time = 1.5
 
+        # Height of the ground at (x, z), to notice falling out of the world.
+        self.ground_height = lambda x, z: -10.0
+        self.riding = False
         self.down = False
         self.getting_up = False
         self.down_time = 0.0
@@ -89,7 +92,7 @@ class Player:
 
     def update(self, direction, jump, dt):
         """Push the body with forces. Call before every physics step."""
-        if self.position.y < -20:
+        if self.position.y < self.ground_height(self.position.x, self.position.z) - 10:
             self.respawn()
 
         if self.down:
@@ -156,6 +159,26 @@ class Player:
     def shove(self, direction, dt, impulse=5.0):
         """Push the head for one physics step."""
         self._push(glm.normalize(direction) * impulse / dt, self.eye())
+
+    def get_in(self):
+        """Stop touching things while sitting in a car."""
+        self.riding = True
+        self.down = self.getting_up = False
+        self._set_grip(False)
+        p.setCollisionFilterGroupMask(self.body_id, -1, 0, 0, physicsClientId=self.client_id)
+
+    def sit(self, seat):
+        """Keep the body in the seat. Call before every physics step."""
+        p.resetBasePositionAndOrientation(self.body_id, tuple(seat), (0, 0, 0, 1),
+                                          physicsClientId=self.client_id)
+
+    def get_out(self, position, velocity):
+        """Step out, keeping the car's speed."""
+        self.riding = False
+        p.setCollisionFilterGroupMask(self.body_id, -1, 1, -1, physicsClientId=self.client_id)
+        p.resetBasePositionAndOrientation(self.body_id, tuple(position), (0, 0, 0, 1),
+                                          physicsClientId=self.client_id)
+        p.resetBaseVelocity(self.body_id, tuple(velocity), (0, 0, 0), physicsClientId=self.client_id)
 
     def respawn(self):
         self.down = self.getting_up = False

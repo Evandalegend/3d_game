@@ -23,6 +23,9 @@ class PhysicsMesh:
         self.shader = shader
         self.tex = tex
         self.buffer = ctx.buffer(vertices)
+        # Distance from the center to the furthest corner.
+        self.reach = scale * max(glm.length(glm.vec3(*vertices[i + 5:i + 8]))
+                                 for i in range(0, len(vertices), 8))
         vao = ctx.vertex_array(shader, [
             (self.buffer, '2f 3f 3f', 'vert_uv', 'vert_norm', 'vert_pos')
         ])

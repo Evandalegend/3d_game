@@ -1,6 +1,7 @@
 # 3d_game
 
-A small 3D physics scene in Python: a cube, sphere and capsule drop onto a
+A small 3D physics sandbox in Python with an endless generated world of roads,
+trees and guard rails, and a car to drive around it. At the start, a cube, sphere and capsule drop onto a
 ground with boxes to climb and push around, with real-time shadows. Rendering uses ModernGL
 and physics uses PyBullet.
 
@@ -42,12 +43,19 @@ python main.py
 | R | Start / stop rotating the sun |
 | T | Fire the sphere at yourself |
 | G | Fall over |
+| E | Get in or out of the car (stand next to it) |
+| F | Put the car back on its wheels |
 | N | Switch between day and night |
+| L | Headlights on or off (they follow day and night too) |
+
+In the car, W and S drive and brake, A and D steer, Space is the handbrake and
+the mouse looks around. Change `WORLD_SEED` in `scripts/const.py` for a
+different world.
 
 ## Layout
 
 - `main.py`: the game
-- `scripts/`: camera, player, level, lights, shadows and shapes
+- `scripts/`: camera, player, car, world, lights, shadows and shapes
 - `shaders/`: the game's shaders
 - `textures/`: the game's images
 - `models/`: 3D models with their textures

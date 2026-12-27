@@ -4,6 +4,13 @@ const int MAX_POINTS = 16;
 const float BANDS = 3.0; // cel shading steps from dark to fully lit
 
 uniform sampler2D tex;
+uniform bool is_ground = false; // paint grass and roads instead of using tex
+
+// Fades far things into the sky
+uniform vec3 eye;
+uniform vec3 sky;
+const float FOG_START = 90.0;
+const float FOG_END = 155.0;
 
 // Sun
 uniform sampler2D shadow_map;
@@ -15,6 +22,7 @@ uniform float sun_strength = 0.8;
 uniform int point_count = 0;
 uniform vec4 point_places[MAX_POINTS]; // xyz = position, w = radius
 uniform vec3 point_colors[MAX_POINTS];
+uniform vec4 point_aims[MAX_POINTS]; // xyz = beam direction, w = cosine of its spread, -2 for no beam
 uniform sampler2D point_shadows; // a row per light, a column per direction
 uniform float point_shadow_tile = 1.0; // width of one square, in texels
 
@@ -37,7 +45,7 @@ float visibility(float incidence) {
         return 1.0;
 
     // Offset grazing surfaces to avoid self-shadowing.
-    float bias = max(0.0003, 0.002 * (1.0 - incidence));
+    float bias = max(0.0003, 0.0015 * (1.0 - incidence));
     return step(p.z - bias, texture(shadow_map, p.xy).r);
 }
 
@@ -83,10 +91,38 @@ vec3 point_light(int i, vec3 normal) {
     // Fade smoothly to exactly zero at the light's radius.
     float fade = max(1.0 - pow(dist / point_places[i].w, 2.0), 0.0);
     float facing = max(dot(normal, offset / max(dist, 0.0001)), 0.0);
-    float amount = cel(facing * fade * fade);
+    float bright = facing * fade * fade;
+    vec4 aim = point_aims[i];
+    if (aim.w > -1.5) {
+        // Low beams only graze the road, so anything facing them at all counts as lit.
+        float middle = smoothstep(aim.w, mix(aim.w, 1.0, 0.6), dot(-offset / max(dist, 0.0001), aim.xyz));
+        bright = min(facing * 40.0, 1.0) * fade * middle;
+    }
+    float amount = cel(bright);
     if (amount <= 0.0)
         return vec3(0.0);
     return point_colors[i] * amount * point_visibility(i, normal);
+}
+
+// Paint the ground. On it, frag_uv holds the distance to the nearest road of
+// each family: x for roads along z, y for roads along x.
+vec3 ground_color() {
+    vec2 away = abs(frag_uv);
+    float road = min(away.x, away.y);
+    if (road > 4.7) {
+        float patches = sin(frag_pos.x * 0.21 + 2.0 * sin(frag_pos.z * 0.13)) + sin(frag_pos.z * 0.17);
+        return patches > 0.4 ? vec3(0.40, 0.58, 0.27) : vec3(0.35, 0.53, 0.25);
+    }
+    if (road > 4.0)
+        return vec3(0.52, 0.47, 0.38);
+
+    bool crossing = max(away.x, away.y) < 5.0;
+    float along = away.x < away.y ? frag_pos.z : frag_pos.x;
+    bool dash = road < 0.1 && mod(along, 6.0) < 3.0;
+    bool edge = road > 3.6 && road < 3.75;
+    if (!crossing && (dash || edge))
+        return vec3(0.82, 0.80, 0.70);
+    return vec3(0.27, 0.27, 0.30);
 }
 
 void main() {
@@ -97,5 +133,7 @@ void main() {
     for (int i = 0; i < point_count; i++)
         total += point_light(i, normal);
 
-    f_color = vec4(texture(tex, frag_uv).rgb * total, 1.0);
+    vec3 color = is_ground ? ground_color() : texture(tex, frag_uv).rgb;
+    float fog = smoothstep(FOG_START, FOG_END, distance(frag_pos, eye));
+    f_color = vec4(mix(color * total, sky, fog), 1.0);
 }

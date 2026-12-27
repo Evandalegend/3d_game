@@ -16,8 +16,8 @@ class Camera():
         self.sensitivity = 0.002
         self.fovy = math.pi / 2
         self.aspect = dimensions[0] / dimensions[1]
-        self.near = 0.01
-        self.far = 100.0
+        self.near = 0.05
+        self.far = 200.0
 
         self.keys = {
             'forward' : pygame.K_w,
@@ -48,6 +48,13 @@ class Camera():
         move = (forward * (held[self.keys['forward']] - held[self.keys['backward']])
                 + right * (held[self.keys['right']] - held[self.keys['left']]))
         return glm.normalize(move) if glm.length(move) > 1e-6 else move
+
+    def pedals(self):
+        """Car controls held: throttle, steering and handbrake."""
+        held = pygame.key.get_pressed()
+        return (held[self.keys['forward']] - held[self.keys['backward']],
+                held[self.keys['left']] - held[self.keys['right']],
+                held[self.keys['jump']])
 
     @property
     def jumping(self):
